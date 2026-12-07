@@ -1,0 +1,21 @@
+# Official domains used to spot look-alike bank and payment sites (rule R5).
+onlinesbi.sbi
+sbi.co.in
+sbi.bank.in
+hdfcbank.com
+icicibank.com
+axisbank.com
+kotak.com
+pnbindia.in
+bankofbaroda.in
+unionbankofindia.co.in
+canarabank.com
+rbi.org.in
+npci.org.in
+paytm.com
+phonepe.com
+pay.google.com
+uidai.gov.in
+incometax.gov.in
+india.gov.in
+cybercrime.gov.in

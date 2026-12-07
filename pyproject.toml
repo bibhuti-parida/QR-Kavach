@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qrkavach"
+version = "1.0.0"
+description = "Explainable two-layer detector for UPI QR payment scams"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.9"
+authors = [{name = "Samira Jena"}, {name = "Bibhuti Kumar Parida"}]
+dependencies = ["opencv-python-headless>=4.7", "numpy>=1.23"]
+keywords = ["upi", "qr", "quishing", "fraud", "india", "explainable"]
+classifiers = ["Programming Language :: Python :: 3", "License :: OSI Approved :: MIT License",
+               "Topic :: Security"]
+
+[project.optional-dependencies]
+zbar = ["pyzbar>=0.1.9"]
+bench = ["qrcode[pil]>=7.4", "pillow>=10"]
+dev = ["pytest>=7", "qrcode[pil]>=7.4", "pillow>=10"]
+
+[project.scripts]
+qrkavach = "qrkavach.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+qrkavach = ["data/*.txt"]

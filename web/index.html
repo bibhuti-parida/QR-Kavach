@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QR-Kavach Scanner</title>
+<meta name="claude:search" content="A browser tool that checks a UPI payment QR code before you pay: upload or photograph a QR and it shows a Green, Amber or Red verdict, which way the money goes, and the reason for every point of its score. Works in English, Hindi and Odia, with a gallery of sample scam and genuine codes and benchmark results. A QR scam checker, quishing detector and UPI fraud warning tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&family=Noto+Sans+Devanagari:wght@400;700&family=Noto+Sans+Oriya:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday public-safety tool, calm and exact, like a bank's fraud notice that actually explains itself
+   IDEA a shop-counter payment standee: the QR you would scan, with the truth printed beside it
+   PICTURE the live verdict card: colour field, the money-direction line, and a stacked score bar built from each rule's points
+   COLOUR pale pink ground, ink, teal for controls; verdict fields in green, amber, red
+   TYPE Libre Franklin 800 + Libre Franklin, Noto Devanagari and Noto Oriya behind it
+   LAYOUT laptop: input standee left, verdict card right; phone: title, verdict, input, then samples */
+:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--ink:light-dark(#1a1817,#f6ebe6);--soft:light-dark(#5b4f4a,#c9b9b2);--card:light-dark(#fff8f5,#2a201c);--line:light-dark(#e9c7bd,#4a3a33);--teal:light-dark(#0d7680,#4fc3cc);--claret:light-dark(#990f3d,#ff7a9e);--g:#1d7a3f;--a:#d99400;--r:#c0262d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin","Noto Sans Devanagari","Noto Sans Oriya",system-ui,sans-serif;overflow-x:clip}
+:lang(hi) body,body.hi{font-family:"Noto Sans Devanagari","Libre Franklin",system-ui,sans-serif}
+body.or{font-family:"Noto Sans Oriya","Libre Franklin",system-ui,sans-serif}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:0;text-wrap:balance}
+h2{font-size:clamp(24px,2.6vw,32px);line-height:1.1;letter-spacing:-.01em;font-weight:800;margin:0 0 14px;text-wrap:balance}
+p{margin:0 0 12px;max-width:68ch}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
+.top p{color:var(--soft);margin:8px 0 0}
+.langs{display:flex;gap:6px}
+button,.btn{font:inherit;font-size:16px;min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid var(--teal);background:transparent;color:var(--teal);cursor:pointer;font-weight:600}
+button:hover,.btn:hover{background:color-mix(in srgb,var(--teal) 12%,transparent)}
+button:focus-visible,.btn:focus-within,textarea:focus-visible{outline:3px solid var(--claret);outline-offset:2px}
+button[aria-pressed=true]{background:var(--teal);color:var(--bg)}
+.solid{background:var(--teal);color:var(--bg)}
+.solid:hover{background:color-mix(in srgb,var(--teal) 85%,#000)}
+.tool{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;align-items:stretch}
+.stand{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.drop{position:relative;flex:1;min-height:260px;border:2px dashed var(--line);border-radius:12px;display:grid;place-items:center;background:light-dark(#fff,#16100d);overflow:hidden}
+.drop.over{border-color:var(--teal)}
+.drop canvas{max-width:100%;max-height:340px;display:block}
+.drop .hint{position:absolute;inset:auto 0 0 0;padding:8px 12px;font-size:13px;color:var(--soft);text-align:center;background:color-mix(in srgb,var(--card) 88%,transparent)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.btn input{position:absolute;width:1px;height:1px;opacity:0}
+.btn{position:relative;display:inline-flex;align-items:center}
+details summary{cursor:pointer;color:var(--teal);font-weight:600;min-height:32px}
+textarea{width:100%;font:14px/1.4 ui-monospace,Menlo,monospace;padding:10px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical;min-height:72px}
+.verdict{border-radius:18px;overflow:hidden;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column}
+.vhead{padding:20px 22px;color:#fff;display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.vhead.green{background:var(--g)}.vhead.amber{background:var(--a);color:#1a1200}.vhead.red{background:var(--r)}.vhead.none{background:#6b625e}
+.vhead b{display:block;font-size:clamp(30px,4vw,44px);line-height:1.05;font-weight:800;letter-spacing:-.02em}
+.score{font-size:clamp(34px,5vw,56px);font-weight:800;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.score small{font-size:16px;font-weight:600;opacity:.85}
+.dir{padding:18px 22px 6px;font-size:clamp(19px,2vw,23px);line-height:1.3;font-weight:600}
+.dir strong{color:var(--claret)}
+.bar{margin:10px 22px 4px;position:relative}
+.track{display:flex;height:26px;border-radius:6px;overflow:hidden;background:light-dark(#f1e3de,#3a2d28)}
+.seg{height:100%;border-right:2px solid var(--card);display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden}
+.zones{display:flex;font-size:13px;color:var(--soft);margin-top:4px}
+.zones span{white-space:nowrap}
+.zones span:nth-child(1){width:30%}.zones span:nth-child(2){width:30%}
+.marks{position:absolute;top:-4px;height:34px;border-left:2px dashed var(--soft)}
+.reasons{list-style:none;margin:8px 0 0;padding:0 22px 8px}
+.reasons li{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:10px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line)}
+.pts{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip{font-size:13px;font-weight:700;border-radius:5px;padding:1px 6px;color:#fff;white-space:nowrap}
+.next{margin:8px 22px 18px;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,var(--r) 12%,var(--card));border:1px solid color-mix(in srgb,var(--r) 40%,transparent);font-weight:600}
+.raw{margin:0 22px 18px;font-size:13px;color:var(--soft)}
+.raw code{overflow-wrap:anywhere;color:var(--ink)}
+.empty{padding:6px 22px 18px;color:var(--soft)}
+.strip{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px}
+.sample{flex:0 0 200px;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;text-align:left;color:var(--ink);font-weight:400;min-height:0}
+.sample:hover{border-color:var(--teal);background:var(--card)}
+.sample canvas{width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:#fff;border-radius:8px}
+.sample b{font-size:15px;line-height:1.25}
+.sample span{font-size:13px;color:var(--soft)}
+.sample .tag{align-self:flex-start;font-size:13px;font-weight:700;border-radius:5px;padding:1px 7px;color:#fff}
+.sample .tag.amber{color:#1a1200}
+.stripnav{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.f1{display:grid;grid-template-columns:minmax(9em,15em) minmax(0,1fr) 4.2em;gap:6px 10px;align-items:center;font-size:15px}
+.f1 .fr{display:contents}
+.f1 .b{height:22px;border-radius:4px;background:var(--line)}
+.f1 .b i{display:block;height:100%;border-radius:4px;background:var(--soft)}
+.f1 .b.lead i{background:var(--teal)}
+.f1 .v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.note{font-size:14px;color:var(--soft)}
+.dark{background:light-dark(#1a1817,#0f0b09);color:#f6ebe6}
+.dark .note,.dark p{color:#d8cbc5}
+.dark a{color:#7fd6dd}
+.about{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:28px}
+@media(max-width:860px){.tool,.grid2,.about{grid-template-columns:minmax(0,1fr)}.verdict{order:-1}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.f1{grid-template-columns:minmax(0,1fr)}.f1 .fr{display:grid;grid-template-columns:minmax(0,1fr) 4em;gap:4px 10px}.f1 .b{grid-column:1/-1;order:3}.reasons li{grid-template-columns:auto minmax(0,1fr)}.reasons .chip{display:none}}
+@media(prefers-reduced-motion:no-preference){.seg{transition:width .45s ease}}
+</style>
+</head>
+<body>
+<section class="band" style="padding-bottom:20px">
+ <div class="wrap">
+  <div class="top">
+   <div><h1 id="t_title">Check a QR before you pay</h1>
+   <p id="t_sub">QR-Kavach reads what a UPI QR will really do. The picture never leaves your device.</p></div>
+   <div class="langs" role="group" aria-label="Language">
+    <button id="l_en" data-l="en" aria-pressed="true">English</button>
+    <button id="l_hi" data-l="hi" aria-pressed="false">हिन्दी</button>
+    <button id="l_or" data-l="or" aria-pressed="false">ଓଡ଼ିଆ</button>
+   </div>
+  </div>
+  <div class="tool">
+   <div class="stand">
+    <div class="drop" id="drop"><canvas id="view" width="320" height="320" aria-label="QR being checked"></canvas><div class="hint" id="t_drop">Drop or paste a QR picture here</div></div>
+    <div class="row">
+     <label class="btn solid"><input id="cam" type="file" accept="image/*" capture="environment"><span id="t_photo">Take photo</span></label>
+     <label class="btn"><input id="file" type="file" accept="image/*"><span id="t_choose">Choose image</span></label>
+    </div>
+    <details><summary id="t_paste">Or paste the text inside a QR</summary>
+     <textarea id="txt" spellcheck="false" placeholder="upi://pay?pa=…"></textarea>
+     <div class="row" style="margin-top:8px"><button id="go" class="solid"><span id="t_check">Check text</span></button></div>
+    </details>
+   </div>
+   <div class="verdict" id="out" aria-live="polite"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" style="padding-top:8px">
+ <div class="wrap">
+  <div class="stripnav"><h2 style="margin:0" id="t_try">Try a sample</h2>
+   <div class="row"><button id="prev" aria-label="Previous samples">←</button><button id="next" aria-label="Next samples">→</button></div></div>
+  <div class="strip" id="strip"></div>
+  <p class="note" id="t_samplenote">Sample codes are made up for testing. Each one is decoded from its picture, exactly like an upload.</p>
+ </div>
+</section>
+
+<section class="band" style="background:var(--card);border-block:1px solid var(--line)">
+ <div class="wrap grid2">
+  <div>
+   <h2>A UPI QR can only send money. The score says why a code is risky.</h2>
+   <p>Two layers add up to 100 points: <b style="color:var(--g)">0–29 Green</b>, <b style="color:var(--a)">30–59 Amber</b>, <b style="color:var(--r)">60+ Red</b>. The payload layer reads the decoded payment instruction; the structure layer looks at the picture for signs of a sticker pasted over a shop's real QR. Codes that send an SMS, dial a number or launch an app are never shown as Green.</p>
+   <p class="note">The browser version runs every payload rule and both sticker checks. The QR-version and module-density traits (up to 5 points) are in the Python package.</p>
+  </div>
+  <div class="scroll"><table class="stack">
+   <thead><tr><th>Rule</th><th>Fires when</th><th class="n">Points</th></tr></thead>
+   <tbody id="rules"></tbody>
+  </table></div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap grid2">
+  <div>
+   <h2>On 100 test codes, the finder check lifted recall from 78% to 88% with no false alarms</h2>
+   <div class="f1" id="f1"></div>
+   <p class="note" style="margin-top:12px">F1 score on UPI-QR-Scam-Bench v1 (50 genuine, 50 scam; flagged means Amber or Red). Precision was 100% for every system. The set is synthetic and written by the same team as the rules, so it shows the rules work as designed, not how they fare against real scammers.</p>
+  </div>
+  <div class="scroll"><table>
+   <thead><tr><th>Scams caught</th><th class="n">Count</th><th class="n">v1.1</th><th class="n">v1.0</th><th class="n">URL only</th><th class="n">Keyword</th></tr></thead>
+   <tbody id="groups"></tbody>
+  </table>
+  <p class="note" style="margin-top:10px">Unknown-handle scams score 20–26 and stay Green by design. Evasive scams look normal in every field; catching them needs a bank-verified name lookup.</p></div>
+ </div>
+</section>
+
+<section class="band dark">
+ <div class="wrap about">
+  <div>
+   <h2 style="color:#fff">QR-Kavach: an explainable two-layer detector for UPI QR payment scams</h2>
+   <p>B.Tech project by Samira Jena and Bibhuti Kumar Parida, Department of Information Technology, Veer Surendra Sai University of Technology, Burla, supervised by Dr. Satyabrata Das. The same rules ship as the open-source Python package <code>qrkavach</code> with a command-line scanner, a pytest suite and the UPI-QR-Scam-Bench v1 dataset.</p>
+   <p class="note">Builds on Trad and Chehab, <a href="https://arxiv.org/abs/2505.03451">arXiv:2505.03451</a>, and Akram, Sood and Hassan, <a href="https://arxiv.org/abs/2510.17175">arXiv:2510.17175</a>. Hindi and Odia text is awaiting native-speaker review.</p>
+  </div>
+  <div>
+   <p style="font-weight:700;color:#fff" id="t_lost">Lost money to a QR scam?</p>
+   <p>Call the national cybercrime helpline <b style="color:#fff;white-space:nowrap">1930</b> at once, or report at <a href="https://cybercrime.gov.in">cybercrime.gov.in</a>. Never enter your UPI PIN to receive money.</p>
+  </div>
+ </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- word lists (same as src/qrkavach/data) ---------- */
+const KNOWN=new Set("ybl ibl axl okaxis okhdfcbank okicici oksbi paytm ptyes ptaxis pthdfc ptsbi apl yapl rapl upi axisbank icici sbi hdfcbank kotak kmbl pnb barodampay idfcbank idfcfirst indus federal fbl yesbank yesbankltd ikwik freecharge jupiteraxis fam sliceaxis airtel jio cnrb unionbank uboi boi mahb centralbank cboi iob indianbank idbi rbl dbs hsbc sc citi aubank waaxis wahdfcbank wasbi waicici naviaxis superyes pingpay icicipay".split(" "));
+const ORG=["bank","sbi","hdfc","icici","axis","kotak","rbi","npci","refund","customer care","care","support","helpdesk","help desk","desk","govt","government","sarkar","cashback","paytm","phonepe","gpay","google pay","amazon","flipkart","kyc","official","income tax","lic","insurance","electricity","bijli","police","cyber cell"];
+const RECV=["refund","cashback","cash back","prize","lottery","reward","receive","kyc","verify","winner","won","bonus","claim","paise milenge","paisa milega","paise milega","inaam","inam","wapas","vapas","jeeta","रिफंड","कैशबैक","इनाम","पैसे मिलेंगे","वापस","लॉटरी","ଫେରସ୍ତ","ପୁରସ୍କାର","କ୍ୟାସବ୍ୟାକ","ଟଙ୍କା ମିଳିବ"];
+const BANKD=["onlinesbi.sbi","sbi.co.in","sbi.bank.in","hdfcbank.com","icicibank.com","axisbank.com","kotak.com","pnbindia.in","bankofbaroda.in","unionbankofindia.co.in","canarabank.com","rbi.org.in","npci.org.in","paytm.com","phonepe.com","pay.google.com","uidai.gov.in","incometax.gov.in","india.gov.in","cybercrime.gov.in"];
+const SHORT=new Set(["bit.ly","tinyurl.com","t.co","goo.gl","is.gd","cutt.ly","rb.gy","shorturl.at","ow.ly","tiny.cc","s.id","rebrand.ly","v.gd"]);
+const BRAND=["sbi","onlinesbi","hdfc","icici","axis","kotak","pnb","rbi","npci","paytm","phonepe","gpay","uidai","incometax","yono","bhim"];
+
+/* ---------- messages ---------- */
+const M={
+ title:{en:"Check a QR before you pay",hi:"भुगतान से पहले QR जाँचें",or:"ପେମେଣ୍ଟ ପୂର୍ବରୁ QR ଯାଞ୍ଚ କରନ୍ତୁ"},
+ sub:{en:"QR-Kavach reads what a UPI QR will really do. The picture never leaves your device.",hi:"QR-Kavach बताता है कि UPI QR असल में क्या करेगा। तस्वीर आपके डिवाइस से बाहर नहीं जाती।",or:"QR-Kavach କହେ UPI QR ପ୍ରକୃତରେ କ'ଣ କରିବ। ଛବି ଆପଣଙ୍କ ଡିଭାଇସ୍ ବାହାରକୁ ଯାଏ ନାହିଁ।"},
+ drop:{en:"Drop or paste a QR picture here",hi:"QR की तस्वीर यहाँ डालें या पेस्ट करें",or:"QR ଛବି ଏଠାରେ ପକାନ୍ତୁ ବା ପେଷ୍ଟ କରନ୍ତୁ"},
+ photo:{en:"Take photo",hi:"फ़ोटो लें",or:"ଫଟୋ ନିଅନ୍ତୁ"},
+ choose:{en:"Choose image",hi:"तस्वीर चुनें",or:"ଛବି ବାଛନ୍ତୁ"},
+ paste:{en:"Or paste the text inside a QR",hi:"या QR के अंदर का टेक्स्ट पेस्ट करें",or:"କିମ୍ବା QR ଭିତରର ଲେଖା ପେଷ୍ଟ କରନ୍ତୁ"},
+ check:{en:"Check text",hi:"टेक्स्ट जाँचें",or:"ଲେଖା ଯାଞ୍ଚ କରନ୍ତୁ"},
+ try:{en:"Try a sample",hi:"नमूना आज़माएँ",or:"ନମୁନା ଚେଷ୍ଟା କରନ୍ତୁ"},
+ samplenote:{en:"Sample codes are made up for testing. Each one is decoded from its picture, exactly like an upload.",hi:"नमूना कोड परीक्षण के लिए बनाए गए हैं। हर एक को उसकी तस्वीर से पढ़ा जाता है, जैसे अपलोड।",or:"ନମୁନା କୋଡ୍ ପରୀକ୍ଷା ପାଇଁ ତିଆରି। ପ୍ରତ୍ୟେକକୁ ତା ଛବିରୁ ପଢ଼ାଯାଏ, ଅପଲୋଡ୍ ପରି।"},
+ lost:{en:"Lost money to a QR scam?",hi:"QR धोखाधड़ी में पैसे गए?",or:"QR ଠକେଇରେ ଟଙ୍କା ଗଲା କି?"},
+ green:{en:"Looks normal",hi:"सामान्य लगता है",or:"ସାଧାରଣ ଲାଗୁଛି"},
+ amber:{en:"Be careful",hi:"सावधान रहें",or:"ସାବଧାନ ରୁହନ୍ତୁ"},
+ red:{en:"Likely scam",hi:"धोखाधड़ी की आशंका",or:"ଠକେଇ ହେବାର ସମ୍ଭାବନା"},
+ none:{en:"No QR code found",hi:"कोई QR कोड नहीं मिला",or:"କୌଣସି QR କୋଡ୍ ମିଳିଲା ନାହିଁ"},
+ nohint:{en:"Try a sharper, closer photo with the whole code in view.",hi:"पूरा कोड दिखे, ऐसी पास से साफ़ फ़ोटो लें।",or:"ପୁରା କୋଡ୍ ଦେଖାଯିବା ଭଳି ପାଖରୁ ସ୍ପଷ୍ଟ ଫଟୋ ନିଅନ୍ତୁ।"},
+ reading:{en:"Reading the picture…",hi:"तस्वीर पढ़ी जा रही है…",or:"ଛବି ପଢ଼ାଯାଉଛି…"},
+ send_amount:{en:"This QR will <strong>SEND ₹{am}</strong> from your account to {pa}. It cannot give you money.",hi:"यह QR आपके खाते से <strong>₹{am} भेजेगा</strong>, {pa} को। यह आपको पैसे नहीं दे सकता।",or:"ଏହି QR ଆପଣଙ୍କ ଖାତାରୁ {pa} କୁ <strong>₹{am} ପଠାଇବ</strong>। ଏହା ଆପଣଙ୍କୁ ଟଙ୍କା ଦେଇପାରିବ ନାହିଁ।"},
+ send_open:{en:"Scanning this lets you <strong>SEND</strong> money to {pa}. A QR can never give you money.",hi:"इसे स्कैन करके आप {pa} को पैसे <strong>भेजेंगे</strong>। कोई भी QR आपको पैसे नहीं दे सकता।",or:"ଏହାକୁ ସ୍କାନ କଲେ ଆପଣ {pa} କୁ ଟଙ୍କା <strong>ପଠାଇବେ</strong>। କୌଣସି QR ଆପଣଙ୍କୁ ଟଙ୍କା ଦେଇପାରିବ ନାହିଁ।"},
+ paying:{en:"You are paying {pn}.",hi:"आप {pn} को भुगतान कर रहे हैं।",or:"ଆପଣ {pn} କୁ ପେମେଣ୍ଟ କରୁଛନ୍ତି।"},
+ opens_url:{en:"This QR opens a website: {host}",hi:"यह QR एक वेबसाइट खोलता है: {host}",or:"ଏହି QR ଏକ ୱେବସାଇଟ୍ ଖୋଲେ: {host}"},
+ other:{en:"This QR holds: {kind}",hi:"इस QR में है: {kind}",or:"ଏହି QR ରେ ଅଛି: {kind}"},
+ next_step:{en:"Do not enter your UPI PIN. If money was taken, call 1930 at once or report at cybercrime.gov.in.",hi:"अपना UPI PIN न डालें। पैसे कट गए हों तो तुरंत 1930 पर कॉल करें या cybercrime.gov.in पर शिकायत करें।",or:"ଆପଣଙ୍କ UPI PIN ଦିଅନ୍ତୁ ନାହିଁ। ଟଙ୍କା କଟିଯାଇଥିଲେ ତୁରନ୍ତ 1930 କୁ କଲ୍ କରନ୍ତୁ କିମ୍ବା cybercrime.gov.in ରେ ଅଭିଯୋଗ କରନ୍ତୁ।"},
+ noreason:{en:"No rule fired. Still check the name your payment app shows before entering your PIN.",hi:"कोई नियम लागू नहीं हुआ। फिर भी PIN डालने से पहले ऐप में दिख रहा नाम जाँच लें।",or:"କୌଣସି ନିୟମ ଲାଗୁ ହେଲା ନାହିଁ। ତଥାପି PIN ଦେବା ପୂର୍ବରୁ ଆପ୍ ରେ ଦେଖାଯାଉଥିବା ନାମ ଯାଞ୍ଚ କରନ୍ତୁ।"},
+ decoded:{en:"Decoded text",hi:"पढ़ा गया टेक्स्ट",or:"ପଢ଼ାଯାଇଥିବା ଲେଖା"},
+ r1_phone:{en:"Name '{pn}' claims to be an organisation, but the UPI ID is a personal phone number.",hi:"नाम '{pn}' किसी संस्था का होने का दावा करता है, पर UPI ID एक निजी फ़ोन नंबर है।",or:"ନାମ '{pn}' ଏକ ସଂସ୍ଥାର ବୋଲି ଦାବି କରୁଛି, କିନ୍ତୁ UPI ID ଏକ ବ୍ୟକ୍ତିଗତ ଫୋନ୍ ନମ୍ବର।"},
+ r1_mismatch:{en:"Name '{pn}' claims to be an organisation, but the UPI ID '{pa}' does not match it.",hi:"नाम '{pn}' किसी संस्था का होने का दावा करता है, पर UPI ID '{pa}' उससे मेल नहीं खाती।",or:"ନାମ '{pn}' ଏକ ସଂସ୍ଥାର ବୋଲି ଦାବି କରୁଛି, କିନ୍ତୁ UPI ID '{pa}' ତା ସହ ମେଳ ଖାଉନାହିଁ।"},
+ r2:{en:"Promises money to you ('{word}'). A UPI QR can only SEND money.",hi:"आपको पैसे मिलने का वादा करता है ('{word}')। UPI QR से पैसे सिर्फ़ भेजे जाते हैं।",or:"ଆପଣଙ୍କୁ ଟଙ୍କା ମିଳିବାର ପ୍ରତିଶ୍ରୁତି ଦେଉଛି ('{word}')। UPI QR ରେ କେବଳ ଟଙ୍କା ପଠାଯାଏ।"},
+ r3:{en:"Amount is already filled in (₹{am}).",hi:"राशि पहले से भरी हुई है (₹{am})।",or:"ରାଶି ପୂର୍ବରୁ ଭରାଯାଇଛି (₹{am})।"},
+ r4:{en:"Unknown bank handle '@{handle}'.",hi:"अनजान बैंक हैंडल '@{handle}'।",or:"ଅଜଣା ବ୍ୟାଙ୍କ ହ୍ୟାଣ୍ଡଲ୍ '@{handle}'।"},
+ r4_missing:{en:"No payee UPI ID in the code.",hi:"कोड में प्राप्तकर्ता की UPI ID नहीं है।",or:"କୋଡ୍ ରେ ପ୍ରାପକଙ୍କ UPI ID ନାହିଁ।"},
+ url_http:{en:"Website is not encrypted (http).",hi:"वेबसाइट सुरक्षित नहीं है (http)।",or:"ୱେବସାଇଟ୍ ସୁରକ୍ଷିତ ନୁହେଁ (http)।"},
+ url_short:{en:"Link is hidden behind a shortener ({host}).",hi:"लिंक शॉर्टनर के पीछे छिपा है ({host})।",or:"ଲିଙ୍କ୍ ଏକ ଶର୍ଟନର ପଛରେ ଲୁଚିଛି ({host})।"},
+ url_ip:{en:"Link points to a bare IP address ({host}).",hi:"लिंक सीधे एक IP पते पर जाता है ({host})।",or:"ଲିଙ୍କ୍ ସିଧା ଏକ IP ଠିକଣାକୁ ଯାଏ ({host})।"},
+ url_puny:{en:"Link uses look-alike letters (punycode).",hi:"लिंक में मिलते-जुलते अक्षर हैं (punycode)।",or:"ଲିଙ୍କ୍ ରେ ସମାନ ଦେଖାଯାଉଥିବା ଅକ୍ଷର ଅଛି (punycode)।"},
+ url_lookalike:{en:"'{host}' imitates a bank or payment site ({brand}) but is not official.",hi:"'{host}' किसी बैंक/पेमेंट साइट ({brand}) की नकल है, आधिकारिक नहीं।",or:"'{host}' ଏକ ବ୍ୟାଙ୍କ/ପେମେଣ୍ଟ ସାଇଟ୍ ({brand}) ର ନକଲ, ସରକାରୀ ନୁହେଁ।"},
+ kind_sms:{en:"QR sends an SMS from your phone.",hi:"यह QR आपके फ़ोन से SMS भेजता है।",or:"ଏହି QR ଆପଣଙ୍କ ଫୋନ୍ ରୁ SMS ପଠାଏ।"},
+ kind_tel:{en:"QR dials a phone number.",hi:"यह QR एक फ़ोन नंबर डायल करता है।",or:"ଏହି QR ଏକ ଫୋନ୍ ନମ୍ବର ଡାଏଲ୍ କରେ।"},
+ kind_intent:{en:"QR launches an app directly (Android intent).",hi:"यह QR सीधे कोई ऐप खोलता है (Android intent)।",or:"ଏହି QR ସିଧା ଏକ ଆପ୍ ଖୋଲେ (Android intent)।"},
+ kind_upi_mandate:{en:"QR sets up a recurring UPI AutoPay mandate.",hi:"यह QR बार-बार कटने वाला UPI AutoPay मैंडेट बनाता है।",or:"ଏହି QR ବାରମ୍ବାର କଟୁଥିବା UPI AutoPay ମ୍ୟାଣ୍ଡେଟ୍ ତିଆରି କରେ।"},
+ s_version:{en:"Unusually large QR (version {v}).",hi:"असामान्य रूप से बड़ा QR (version {v})।",or:"ଅସାଧାରଣ ବଡ଼ QR (version {v})।"},
+ s_length:{en:"Very long hidden text ({n} characters).",hi:"बहुत लंबा छिपा टेक्स्ट ({n} अक्षर)।",or:"ବହୁତ ଲମ୍ବା ଲୁଚିଥିବା ଲେଖା ({n} ଅକ୍ଷର)।"},
+ tamper:{en:"{n} QR codes in one picture: a sticker may be pasted over the real one.",hi:"एक ही तस्वीर में {n} QR कोड: असली QR पर स्टिकर चिपका हो सकता है।",or:"ଗୋଟିଏ ଛବିରେ {n}ଟି QR କୋଡ୍: ଅସଲି QR ଉପରେ ଷ୍ଟିକର୍ ଲଗାଯାଇଥାଇପାରେ।"},
+ tamper_partial:{en:"Corner marks of another QR are visible around this one: a sticker may be hiding the real code.",hi:"इस QR के आसपास किसी दूसरे QR के कोने दिख रहे हैं: स्टिकर असली कोड को छिपा रहा हो सकता है।",or:"ଏହି QR ଚାରିପଟେ ଆଉ ଏକ QR ର କୋଣ ଦେଖାଯାଉଛି: ଷ୍ଟିକର୍ ଅସଲି କୋଡ୍ କୁ ଲୁଚାଇଥାଇପାରେ।"}
+};
+let lang="en";
+try{lang=localStorage.getItem("qk-lang")||"en"}catch(e){}
+const t=(k,p={},html=false)=>{const s=(M[k][lang]||M[k].en);return s.replace(/\{(\w+)\}/g,(_,x)=>html?esc(p[x]??""):(p[x]??""))};
+
+/* ---------- payload layer ---------- */
+function hasWord(text,words){
+ const low=text.toLowerCase();
+ for(const w of words){
+  if(/^[\x00-\x7f]+$/.test(w)){const re=new RegExp("(^|[^a-z0-9])"+w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![a-z0-9])");if(re.test(low))return w}
+  else if(low.includes(w))return w;
+ }
+ return null;
+}
+function lcs(a,b){let best=0,ai=0,bj=0;const prev=new Array(b.length+1).fill(0);for(let i=1;i<=a.length;i++){let diag=0;for(let j=1;j<=b.length;j++){const tmp=prev[j];prev[j]=a[i-1]===b[j-1]?diag+1:0;if(prev[j]>best){best=prev[j];ai=i-best;bj=j-best}diag=tmp}}return[best,ai,bj]}
+function matches(a,b){if(!a.length||!b.length)return 0;const[k,i,j]=lcs(a,b);if(!k)return 0;return k+matches(a.slice(0,i),b.slice(0,j))+matches(a.slice(i+k),b.slice(j+k))}
+const ratio=(a,b)=>(a.length+b.length)?2*matches(a,b)/(a.length+b.length):1;
+const alnum=s=>s.toLowerCase().replace(/[^a-z0-9]/g,"");
+
+function classify(text){
+ const s=text.trim().toLowerCase();
+ if(s.startsWith("upi://pay"))return"upi";
+ if(s.startsWith("upi://mandate"))return"upi_mandate";
+ if(/^(https?:\/\/|www\.)/.test(s))return"url";
+ if(/^(sms|smsto|mmsto):/.test(s))return"sms";
+ if(s.startsWith("tel:"))return"tel";
+ if(s.startsWith("intent:"))return"intent";
+ if(s.startsWith("wifi:"))return"wifi";
+ return"text";
+}
+function parseUpi(text){
+ const q=text.trim().split("?").slice(1).join("?");const f={};
+ for(const part of q.split("&")){if(!part)continue;const i=part.indexOf("=");const k=(i<0?part:part.slice(0,i)).toLowerCase();let v=i<0?"":part.slice(i+1);try{v=decodeURIComponent(v.replace(/\+/g," "))}catch(e){}try{v=decodeURIComponent(v)}catch(e){}if(!(k in f))f[k]=v.trim()}
+ return f;
+}
+function checkUpi(text){
+ const f=parseUpi(text);const pa=f.pa||"",pn=f.pn||"",am=f.am||"",tn=f.tn||"";
+ const at=pa.indexOf("@");const local=at<0?pa:pa.slice(0,at);const handle=at<0?"":pa.slice(at+1).toLowerCase();
+ const R=[];
+ if(hasWord(pn,ORG)){const phone=/^(\+?91)?[6-9]\d{9}$/.test(local);if(phone||ratio(alnum(pn),alnum(local))<0.4)R.push({rule:"R1",pts:35,key:phone?"r1_phone":"r1_mismatch",p:{pn,pa}})}
+ const w=hasWord(tn+" "+pn,RECV);if(w)R.push({rule:"R2",pts:30,key:"r2",p:{word:w}});
+ if(am)R.push({rule:"R3",pts:R.length?15:5,key:"r3",p:{am:inr(am)}});
+ if(handle&&!KNOWN.has(handle))R.push({rule:"R4",pts:20,key:"r4",p:{handle}});
+ if(!pa)R.push({rule:"R4",pts:20,key:"r4_missing",p:{}});
+ return{kind:"upi",text,fields:f,score:Math.min(80,R.reduce((s,r)=>s+r.pts,0)),reasons:R};
+}
+function lookalike(host){
+ for(const d of BANKD)if(host===d||host.endsWith("."+d))return null;
+ const tokens=new Set(host.split(/[.\-_]/));
+ for(const b of BRAND)if(tokens.has(b)||(b.length>=4&&host.includes(b)))return b;
+ for(const d of BANKD)if(ratio(host,d)>=0.8)return d;
+ return null;
+}
+function checkUrl(text){
+ const raw=text.trim();let u;try{u=new URL(raw.includes("://")?raw:"http://"+raw)}catch(e){return{kind:"url",text:raw,fields:{host:raw},score:0,reasons:[]}}
+ const host=u.hostname.toLowerCase().replace(/^\[|\]$/g,"");const R=[];
+ if(u.protocol==="http:")R.push({rule:"R5",pts:15,key:"url_http",p:{}});
+ if(SHORT.has(host))R.push({rule:"R5",pts:30,key:"url_short",p:{host}});
+ if(/^\d{1,3}(\.\d{1,3}){3}$/.test(host)||host.includes(":"))R.push({rule:"R5",pts:30,key:"url_ip",p:{host}});
+ if(host.includes("xn--"))R.push({rule:"R5",pts:30,key:"url_puny",p:{host}});
+ const b=lookalike(host);if(b)R.push({rule:"R5",pts:40,key:"url_lookalike",p:{host,brand:b}});
+ return{kind:"url",text:raw,fields:{host},score:Math.min(80,R.reduce((s,r)=>s+r.pts,0)),reasons:R};
+}
+function checkPayload(text){
+ const k=classify(text);
+ if(k==="upi")return checkUpi(text);
+ if(k==="url")return checkUrl(text);
+ if(["sms","tel","intent","upi_mandate"].includes(k))return{kind:k,text,fields:{},score:40,reasons:[{rule:"R5",pts:40,key:"kind_"+k,p:{}}],force:true};
+ if(k==="text"){const w=hasWord(text,RECV);if(w)return{kind:k,text,fields:{},score:30,reasons:[{rule:"R2",pts:30,key:"r2",p:{word:w}}]}}
+ return{kind:k,text,fields:{},score:0,reasons:[]};
+}
+function inr(am){const n=Number(am);if(!isFinite(n))return am;let[w,p]=n.toFixed(2).split(".");let head=w.slice(0,-3),tail=w.slice(-3);while(head.length>2){tail=head.slice(-2)+","+tail;head=head.slice(0,-2)}const o=head?head+","+tail:tail;return p==="00"?o:o+"."+p}
+const band=s=>s>=60?"red":s>=30?"amber":"green";
+function combine(payloads,sScore=0,sReasons=[],tamper=false){
+ if(!payloads.length)return{verdict:"none",score:0,codes:[],reasons:[]};
+ payloads.sort((a,b)=>b.score-a.score);const w=payloads[0];
+ const score=w.score+sScore;let v=band(score);
+ if((tamper||payloads.some(p=>p.force))&&v==="green")v="amber";
+ return{verdict:v,score,codes:payloads,reasons:[...w.reasons,...sReasons]};
+}
+
+/* ---------- image layer: decode every code, then look for stray corner squares ---------- */
+function toGray(d,w,h){const g=new Uint8Array(w*h);for(let i=0,j=0;i<g.length;i++,j+=4)g[i]=(d[j]*299+d[j+1]*587+d[j+2]*114)/1000;return g}
+function otsu(g){const hist=new Array(256).fill(0);for(const v of g)hist[v]++;let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];let sB=0,wB=0,best=0,th=128;for(let i=0;i<256;i++){wB+=hist[i];if(!wB)continue;const wF=g.length-wB;if(!wF)break;sB+=i*hist[i];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)**2;if(v>best){best=v;th=i}}return th}
+function ratioOk(w){const tot=w.reduce((a,b)=>a+b,0);if(tot<7)return false;const m=tot/7;return Math.abs(w[0]-m)<m*.6&&Math.abs(w[1]-m)<m*.6&&Math.abs(w[2]-3*m)<m*1.2&&Math.abs(w[3]-m)<m*.6&&Math.abs(w[4]-m)<m*.6}
+function findFinders(dark,W,H){
+ const hits=[];
+ const vert=(cx,cy,tot)=>{if(!dark[cy*W+cx])return false;const walk=st=>{let y=cy;const ws=[];for(const want of[1,0,1]){let n=0;while(y>=0&&y<H&&dark[y*W+cx]===want){n++;y+=st}ws.push(n)}return ws};const u=walk(-1),d=walk(1);const w=[u[2],u[1],u[0]+d[0]-1,d[1],d[2]];return ratioOk(w)&&Math.abs(w.reduce((a,b)=>a+b,0)-tot)<tot*.4};
+ for(let y=0;y<H;y+=2){
+  const runs=[];let s=0;for(let x=1;x<=W;x++){if(x===W||dark[y*W+x]!==dark[y*W+s]){runs.push([s,x-s,dark[y*W+s]]);s=x}}
+  for(let i=0;i+4<runs.length;i++){if(!runs[i][2])continue;const w=[0,1,2,3,4].map(k=>runs[i+k][1]);if(ratioOk(w)){const cx=runs[i+2][0]+(runs[i+2][1]>>1);const tot=w.reduce((a,b)=>a+b,0);if(vert(cx,y,tot))hits.push([cx,y,tot])}}
+ }
+ const cl=[];for(const[x,y,s]of hits){const c=cl.find(c=>Math.abs(c[0]/c[3]-x)<s/2&&Math.abs(c[1]/c[3]-y)<s/2);if(c){c[0]+=x;c[1]+=y;c[2]+=s;c[3]++}else cl.push([x,y,s,1])}
+ return cl.filter(c=>c[3]>=2).map(c=>[c[0]/c[3],c[1]/c[3]]);
+}
+function inPoly(pt,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const[xi,yi]=poly[i],[xj,yj]=poly[j];if((yi>pt[1])!==(yj>pt[1])&&pt[0]<(xj-xi)*(pt[1]-yi)/(yj-yi)+xi)c=!c}return c}
+const grow=(pts,f)=>{const cx=pts.reduce((s,p)=>s+p[0],0)/4,cy=pts.reduce((s,p)=>s+p[1],0)/4;return pts.map(([x,y])=>[cx+(x-cx)*f,cy+(y-cy)*f])};
+function analyzeCanvas(src){
+ const s=Math.min(1,1000/Math.max(src.width,src.height));
+ const c=document.createElement("canvas");c.width=Math.round(src.width*s);c.height=Math.round(src.height*s);
+ const x=c.getContext("2d",{willReadFrequently:true});x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(src,0,0,c.width,c.height);
+ const W=c.width,H=c.height,orig=x.getImageData(0,0,W,H);const codes=[];
+ const seen=r=>r&&r.data&&!codes.some(c=>c.text===r.data);
+ const tryAt=(cx,cy,cw,ch)=>{const r=jsQR(x.getImageData(cx,cy,cw,ch).data,cw,ch,{inversionAttempts:"attemptBoth"});if(!seen(r))return null;for(const k in r.location){r.location[k].x+=cx;r.location[k].y+=cy}return r};
+ const f=.65,crops=[[0,0,W,H],[Math.round(W*(1-f)),0,Math.round(W*f),H],[0,0,Math.round(W*f),H],[0,Math.round(H*(1-f)),W,Math.round(H*f)],[0,0,W,Math.round(H*f)]];
+ for(let k=0;k<4;k++){
+  let r=null;for(const c of crops){r=tryAt(...c);if(r)break}
+  if(!r)break;
+  const L=r.location;const pts=[L.topLeftCorner,L.topRightCorner,L.bottomRightCorner,L.bottomLeftCorner].map(p=>[p.x,p.y]);
+  codes.push({text:r.data,pts,version:r.version});
+  const g=grow(pts,1.08);x.fillStyle="#fff";x.beginPath();g.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();x.fill();
+ }
+ const payloads=codes.map(c=>checkPayload(c.text));
+ let sScore=0;const sR=[];
+ if(codes.length){
+  const v=codes[0].version;if(v>=10){sScore+=2;sR.push({rule:"S1",pts:2,key:"s_version",p:{v}})}
+  if(codes[0].text.length>250){sScore+=2;sR.push({rule:"S2",pts:2,key:"s_length",p:{n:codes[0].text.length}})}
+ }
+ let stray=0;
+ if(codes.length===1){
+  const g=toGray(orig.data,W,H),th=otsu(g),dark=new Uint8Array(W*H);for(let i=0;i<g.length;i++)dark[i]=g[i]<=th?1:0;
+  const quads=codes.map(c=>grow(c.pts,1.1));
+  stray=findFinders(dark,W,H).filter(p=>quads.every(q=>!inPoly(p,q))).length;
+ }
+ if(codes.length>=2){sScore+=15;sR.push({rule:"T1",pts:15,key:"tamper",p:{n:codes.length}})}
+ else if(stray>=2){sScore+=15;sR.push({rule:"T2",pts:15,key:"tamper_partial",p:{n:stray}})}
+ return combine(payloads,Math.min(20,sScore),sR,codes.length>=2||stray>=2);
+}
+
+/* ---------- rendering ---------- */
+const RC={R1:"#990f3d",R2:"#c0262d",R3:"#7a5a00",R4:"#0d7680",R5:"#5b2a86",S1:"#6b625e",S2:"#6b625e",T1:"#b4530b",T2:"#b4530b"};
+let last=null;
+function render(res){
+ last=res;const o=$("out");
+ if(res.pending){o.innerHTML=`<div class="vhead none"><div><b>${esc(t("reading"))}</b></div></div>`;return}
+ const v=res.verdict;
+ let dir="";const c=res.codes[0];
+ if(c&&c.kind==="upi"){const pa=c.fields.pa||"?",am=c.fields.am;dir=am?t("send_amount",{am:inr(am),pa},true):t("send_open",{pa},true);if(v==="green"&&c.fields.pn)dir=t("paying",{pn:c.fields.pn},true)+" "+dir}
+ else if(c&&c.kind==="url")dir=t("opens_url",{host:c.fields.host},true);
+ else if(c)dir=t("other",{kind:c.kind},true);
+ const segs=res.reasons.map(r=>`<div class="seg" style="width:${r.pts}%;background:${RC[r.rule]}" title="${esc(r.rule)} +${r.pts}">${r.pts>=8?"+"+r.pts:""}</div>`).join("");
+ o.innerHTML=`<div class="vhead ${v}"><div><b>${esc(t(v))}</b>${v==="none"?`<span>${esc(t("nohint"))}</span>`:""}</div>${v==="none"?"":`<div class="score">${res.score}<small> / 100</small></div>`}</div>`+
+ (v==="none"?"":`<div class="dir">${dir}</div>
+ <div class="bar"><div class="track">${segs}</div><div class="marks" style="left:30%"></div><div class="marks" style="left:60%"></div><div class="zones"><span>0 Green</span><span>30 Amber</span><span>60 Red</span></div></div>
+ ${res.reasons.length?`<ol class="reasons">${res.reasons.map(r=>`<li><span class="pts">+${r.pts}</span><span class="chip" style="background:${RC[r.rule]}">${esc(r.rule)}</span><span>${esc(t(r.key,r.p))}</span></li>`).join("")}</ol>`:`<p class="empty">${esc(t("noreason"))}</p>`}
+ ${v==="red"?`<div class="next">${esc(t("next_step"))}</div>`:""}
+ <p class="raw">${esc(t("decoded"))}: ${res.codes.map(c=>`<code>${esc(c.text)}</code>`).join("<br>")}</p>`);
+}
+function show(canvas){const v=$("view"),s=Math.min(1,340/Math.max(canvas.width,canvas.height));v.width=Math.round(canvas.width*s);v.height=Math.round(canvas.height*s);v.getContext("2d").drawImage(canvas,0,0,v.width,v.height)}
+function runCanvas(cv){show(cv);try{render(analyzeCanvas(cv))}catch(e){render({verdict:"none",score:0,codes:[],reasons:[]})}}
+async function runFile(f){
+ if(!f||!f.type.startsWith("image/"))return;render({pending:true});
+ try{const bmp=await createImageBitmap(f);const c=document.createElement("canvas");c.width=bmp.width;c.height=bmp.height;c.getContext("2d").drawImage(bmp,0,0);runCanvas(c)}catch(e){render({verdict:"none",score:0,codes:[],reasons:[]})}
+}
+
+/* ---------- samples ---------- */
+function qrCanvas(text,box=8,tone="#fff"){
+ const q=qrcode(0,"M");q.addData(text);q.make();const n=q.getModuleCount(),pad=4*box,sz=n*box+2*pad;
+ const c=document.createElement("canvas");c.width=sz;c.height=sz;const x=c.getContext("2d");x.fillStyle=tone;x.fillRect(0,0,sz,sz);x.fillStyle="#fff";x.fillRect(pad-2*box,pad-2*box,n*box+4*box,n*box+4*box);x.fillStyle="#000";
+ for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(pad+k*box,pad+r*box,box,box);return c;
+}
+function stickerCanvas(good,fake){
+ const a=qrCanvas(good,8),b=qrCanvas(fake,7);const c=document.createElement("canvas");c.width=Math.round(a.width*.55)+b.width+10;c.height=a.height+40;
+ const x=c.getContext("2d");x.fillStyle="#cfe6ff";x.fillRect(0,0,c.width,c.height);x.drawImage(a,0,0);x.drawImage(b,Math.round(a.width*.55),30);return c;
+}
+const SAMPLES=[
+ {n:"SBI Refund Desk",d:"₹4,999 'KYC refund'",p:"upi://pay?pa=9876543210@ybl&pn=SBI%20Refund%20Desk&am=4999&cu=INR&tn=KYC%20refund%20receive"},
+ {n:"Ramesh Kirana Store",d:"Shop counter QR",p:"upi://pay?pa=rameshkirana@okaxis&pn=Ramesh%20Kirana%20Store"},
+ {n:"Sticker on a shop QR",d:"Second QR pasted on top",sticker:["upi://pay?pa=lipikabakery@ybl&pn=Lipika%20Bakery","upi://pay?pa=rahul45@ybl&pn=Lipika%20Bakery"]},
+ {n:"Cashback from Priya",d:"'Paise milenge' ₹999",p:"upi://pay?pa=priya482@okicici&pn=Priya&am=999&cu=INR&tn=Cashback%20paise%20milenge"},
+ {n:"Ganesh Medical",d:"Bill of ₹340",p:"upi://pay?pa=shop123@okhdfcbank&pn=Ganesh%20Medical&am=340&cu=INR&tn=Medicine"},
+ {n:"Look-alike bank site",d:"sbi-kyc-update.in",p:"https://sbi-kyc-update.in/login"},
+ {n:"SMS QR",d:"Sends a text message",p:"SMSTO:+919900112233:ACTIVATE KYC 4421"},
+ {n:"Misspelled handle",d:"Known limit: stays Green",p:"upi://pay?pa=suresh21@okaxiss&pn=Suresh&am=1500&cu=INR"},
+ {n:"Electricity Office",d:"Bill on a phone-number ID",p:"upi://pay?pa=7008123456@paytm&pn=Electricity%20Office&am=1&cu=INR"}
+];
+SAMPLES.forEach(s=>{s.canvas=s.sticker?stickerCanvas(...s.sticker):qrCanvas(s.p,8);s.res=analyzeCanvas(s.canvas)});
+const strip=$("strip");
+strip.innerHTML=SAMPLES.map((s,i)=>{const v=s.res.verdict;return`<button class="sample" id="s${i}" data-i="${i}"><span class="tag ${v}" style="background:var(--${v==="green"?"g":v==="amber"?"a":"r"})">${esc(v[0].toUpperCase()+v.slice(1))} ${s.res.score}</span><div class="ph"></div><b>${esc(s.n)}</b><span>${esc(s.d)}</span></button>`}).join("");
+SAMPLES.forEach((s,i)=>{const th=document.createElement("canvas");const k=Math.min(1,200/Math.max(s.canvas.width,s.canvas.height));th.width=Math.round(s.canvas.width*k);th.height=Math.round(s.canvas.height*k);th.getContext("2d").drawImage(s.canvas,0,0,th.width,th.height);$("s"+i).querySelector(".ph").replaceWith(th)});
+strip.addEventListener("click",e=>{const b=e.target.closest(".sample");if(!b)return;const s=SAMPLES[+b.dataset.i];show(s.canvas);render(s.res);$("txt").value=s.p||s.sticker[1];if(innerWidth<860)$("out").scrollIntoView({behavior:"smooth",block:"start"})});
+const page=d=>strip.scrollBy({left:d*strip.clientWidth*.8,behavior:"smooth"});
+$("prev").onclick=()=>page(-1);$("next").onclick=()=>page(1);
+strip.addEventListener("keydown",e=>{if(e.key==="ArrowRight")page(1);if(e.key==="ArrowLeft")page(-1)});
+
+/* ---------- rules + benchmark tables ---------- */
+$("rules").innerHTML=[
+ ["R1 Name / ID mismatch","Name claims an organisation (bank, SBI, refund, customer care, govt…) but the UPI ID is a phone number or does not resemble it","35"],
+ ["R2 Receive-money words","Note or name says refund, cashback, prize, KYC, paise milenge, inaam, रिफंड, ଫେରସ୍ତ…","30"],
+ ["R3 Pre-filled amount","Amount is set: 5 alone, 15 with R1 or R2","5 / 15"],
+ ["R4 Unknown handle","Part after @ is not a known bank or app handle","20"],
+ ["R5 Not a payment","Link: http 15, shortener, IP or punycode 30, look-alike bank 40; SMS, call, app intent or AutoPay mandate 40","15–40"],
+ ["T1 Two codes","Two or more readable QR codes in one picture","15"],
+ ["T2 Hidden code","Two or more QR corner squares outside the decoded code (new in v1.1)","15"]
+].map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td class="n">${esc(r[2])}</td></tr>`).join("");
+const F1=[["QR-Kavach v1.1",93.6,1],["QR-Kavach v1.0",87.6],["Keyword only",71.8],["URL only",21.4]];
+$("f1").innerHTML=F1.map(([n,v,lead])=>`<div class="fr"><span>${esc(n)}</span><div class="b${lead?" lead":""}"><i style="width:${v}%"></i></div><span class="v">${v.toFixed(1)}%</span></div>`).join("");
+$("groups").innerHTML=[["Refund / prize",20,20,20,0,20],["Organisation name",12,12,12,0,3],["Malicious link",6,6,6,6,5],["Sticker over QR",6,6,1,0,0],["Unknown handle",6,0,0,0,0],["Evasive (extra)",5,0,0,0,0]]
+ .map(r=>`<tr><td>${esc(r[0])}</td>${r.slice(1).map(x=>`<td class="n">${x}</td>`).join("")}</tr>`).join("");
+
+/* ---------- language ---------- */
+function setLang(l){
+ lang=l;try{localStorage.setItem("qk-lang",l)}catch(e){}
+ document.documentElement.lang=l==="or"?"or":l;document.body.className=l==="en"?"":l;
+ ["title","sub","drop","photo","choose","paste","check","try","samplenote","lost"].forEach(k=>{const el=$("t_"+k);if(el)el.textContent=t(k)});
+ document.querySelectorAll(".langs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===l));
+ if(last)render(last);
+}
+document.querySelectorAll(".langs button").forEach(b=>b.onclick=()=>setLang(b.dataset.l));
+
+/* ---------- inputs ---------- */
+$("cam").onchange=e=>runFile(e.target.files[0]);
+$("file").onchange=e=>runFile(e.target.files[0]);
+const drop=$("drop");
+drop.addEventListener("dragover",e=>{e.preventDefault();drop.classList.add("over")});
+drop.addEventListener("dragleave",()=>drop.classList.remove("over"));
+drop.addEventListener("drop",e=>{e.preventDefault();drop.classList.remove("over");runFile(e.dataTransfer.files[0])});
+document.addEventListener("paste",e=>{const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith("image/"));if(it){e.preventDefault();runFile(it.getAsFile())}});
+$("go").onclick=()=>{const v=$("txt").value.trim();if(!v)return;const c=qrCanvas(v.slice(0,1200),6);show(c);render(combine([checkPayload(v)]))};
+
+setLang(lang);
+show(SAMPLES[0].canvas);render(SAMPLES[0].res);$("txt").value=SAMPLES[0].p;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+# Words that promise money TO the person scanning (rule R2).
+# English, Hinglish, Hindi and Odia. Matched case-insensitively.
+refund
+cashback
+cash back
+prize
+lottery
+reward
+receive
+kyc
+verify
+winner
+won
+bonus
+claim
+paise milenge
+paisa milega
+paise milega
+inaam
+inam
+wapas
+vapas
+jeeta
+रिफंड
+कैशबैक
+इनाम
+पैसे मिलेंगे
+वापस
+लॉटरी
+ଫେରସ୍ତ
+ପୁରସ୍କାର
+କ୍ୟାସବ୍ୟାକ
+ଟଙ୍କା ମିଳିବ

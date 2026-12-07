@@ -1,0 +1,35 @@
+# Words that make a payee name claim to be an organisation (rule R1).
+bank
+sbi
+hdfc
+icici
+axis
+kotak
+rbi
+npci
+refund
+customer care
+care
+support
+helpdesk
+help desk
+desk
+govt
+government
+sarkar
+cashback
+paytm
+phonepe
+gpay
+google pay
+amazon
+flipkart
+kyc
+official
+income tax
+lic
+insurance
+electricity
+bijli
+police
+cyber cell
