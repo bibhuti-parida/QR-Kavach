@@ -1,5 +1,7 @@
 # QR-Kavach
 
+[![tests](https://github.com/bibhuti-parida/QR-Kavach/actions/workflows/tests.yml/badge.svg)](https://github.com/bibhuti-parida/QR-Kavach/actions/workflows/tests.yml)
+
 **Check a QR code before you pay.** QR-Kavach reads what a UPI QR code will
 actually do and says it in plain words, in English, Hindi or Odia:
 
@@ -46,7 +48,8 @@ Every point comes with its reason in the output.
 ## Install and use
 
 ```bash
-pip install -e .            # from a clone of this repository
+git clone https://github.com/bibhuti-parida/QR-Kavach.git && cd QR-Kavach
+pip install -e .
 qrkavach scan photo.jpg     # one or more images
 qrkavach --lang or scan photo.jpg
 qrkavach --json scan *.png  # one JSON object per image
